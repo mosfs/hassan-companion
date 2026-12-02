@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+# generated while experimenting (not needed)
+render3d/
+preview/
+*.exr
+*.blend
+# a local launcher link used on the author's PC
+tb-companion
