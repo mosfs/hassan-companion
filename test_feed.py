@@ -109,3 +109,13 @@ def test_summary_lists_everything():
     s = feed.summary()
     assert "GPU 40°C" in s and "1 working, 1 waiting" in s and "1 running" in s and "Jetson (USB) (d61)" in s
     assert "News: Big new model" in s
+
+
+def test_news_prefers_great_fit_and_adds_why():
+    feed, state, clock = make(news=[{"title": "old", "first_seen": 10}])
+    feed.poll()
+    state["news"] = [{"title": "Meh", "first_seen": 20}, {"title": "ROS agent", "kind": "New project", "first_seen": 21,
+                     "fit": "high", "why": "Writes ROS 2 nodes for you."}]
+    clock.t += NEWS_EVERY + 1
+    l = [x for x in feed.poll() if x.kind == "news"][0]
+    assert l.text.startswith("New project: ROS agent") and "For you: Writes ROS 2 nodes for you." in l.text

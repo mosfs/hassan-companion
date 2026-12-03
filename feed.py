@@ -113,13 +113,22 @@ def _tb_os_sources() -> dict[str, Callable]:
             out[f"{m['ip']}:{m['domain']}"] = {"name": name, "domain": m["domain"], "network": m.get("network", "")}
         return out
 
+    def news_with_briefs():
+        items = news.load().get("items", [])
+        try:
+            import brief
+            briefs = brief.load()
+        except ImportError:
+            briefs = {}
+        return [dict(i, why=briefs.get(i["url"], {}).get("why", ""), fit=briefs.get(i["url"], {}).get("fit", "")) for i in items]
+
     return {
         "stats": health.stats,
         "warnings": lambda: health.warnings(health.disks(), health.stats()) + watch.claude_not_saving(),
         "sessions": tokens.running_sessions,
         "jobs": lambda: training.gym_runs() + training.studio_jobs(),
         "robots": ros_machines,
-        "news": lambda: news.load().get("items", []),
+        "news": news_with_briefs,
     }
 
 
@@ -246,9 +255,10 @@ class Feed:
             return []
         self.news_seen = newest
         self.last_news = t
-        best = fresh[0]                                     # the list is already sorted best-first
+        best = next((i for i in fresh if i.get("fit") == "high"), fresh[0])   # a great fit for your work first
         more = f" (+{len(fresh) - 1} more on the News page)" if len(fresh) > 1 else ""
-        return [Line(f"{best.get('kind', 'News')}: {best['title']}{more}", NORMAL, "news")]
+        why = f"\nFor you: {best['why']}" if best.get("why") else ""
+        return [Line(f"{best.get('kind', 'News')}: {best['title']}{more}{why}", NORMAL, "news")]
 
 
     # ------------------------------------------------------------------------------------------------ hover
